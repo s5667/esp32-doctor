@@ -5,10 +5,14 @@ Two walls account for most lost evenings with an ESP32:
 1. **the board will not upload** - esptool cannot get into the ROM bootloader;
 2. **the board runs, but ROS 2 sees no topic** - the micro-ROS side is wrong.
 
-Both look like board faults and are almost always host-side: a port that is not there, a port another process holds, a toolchain version that does not match, an agent that is not running, or a Wi-Fi band the ESP32 radio cannot use. This repository is two things built around that:
+Both look like board faults and are almost always host-side: a port that is not there, a port another process holds, a toolchain version that does not match, an agent that is not running, or a Wi-Fi band the ESP32 radio cannot use.
+
+The error index goes past those two walls, because the same evenings are also lost to a Wi-Fi handshake that never finishes, a Bluetooth stack that stops answering, an OTA update that refuses the file, a boot loop after a flash, an I2C bus that times out, an SD card that will not mount, and arduino-cli on Ubuntu. Those are in the index too.
+
+This repository is two things built around that:
 
 - **`doctor.py`** - one file, Python 3 standard library only, nothing to install. It checks the host-side causes in the order that finds the real one fastest and prints the exact command that fixes a failure.
-- **`entries/entries.json`** + **`index.html`** - 30 troubleshooting entries with the error text as it appears, what it means, the fixes in order of likelihood, the source, and an Arabic explanation. The page searches them: paste the error line, get the entry.
+- **`entries/entries.json`** + **`index.html`** - 54 troubleshooting entries with the error text as it appears, what it means, the fixes in order of likelihood, the source, and an Arabic explanation. The page searches them: paste the error line, get the entry.
 
 **Search page: https://s5667.github.io/esp32-doctor/**
 
@@ -48,7 +52,7 @@ Every read goes through one `Host` object, which is why the logic can be tested 
 
 ## The index
 
-`entries/entries.json` holds 30 entries: 13 upload/serial, 7 build, 8 ROS 2 / micro-ROS, 2 runtime.
+`entries/entries.json` holds 54 entries: 18 upload/serial and OTA, 10 build, 8 ROS 2 / micro-ROS, 18 runtime (Wi-Fi and Bluetooth, boot loops and crashes, I2C, SPI, SPIFFS and SD cards).
 
 Each entry has:
 
@@ -69,9 +73,10 @@ One JSON file rather than one file per entry: the page fetches it in a single re
 
 The matcher (in `assets/search.js`, tested separately):
 
-- an exact or contained match on an error text or variant wins;
+- an exact or contained match on an error text or variant wins, and the entry that owns the error text beats an entry that only lists it as a variant, so two entries cannot tie on the same pasted line;
 - otherwise it compares words, weighting rare words above common ones, so a pasted log line still lands somewhere useful;
 - a whole pasted log is scored line by line, so one unrelated line cannot hide the error;
+- one distinctive word is enough to surface an entry inside a longer sentence, which is how a question usually arrives;
 - Arabic queries match the Arabic explanation, with a light fold for hamza forms, ta marbuta and the definite article.
 
 The Arabic explanation on each result is rendered right to left (`dir="rtl" lang="ar"`).
@@ -81,7 +86,7 @@ The Arabic explanation on each result is rendered right to left (`dir="rtl" lang
 ```bash
 python3 -m unittest discover -s tests -v   # 26 tests: the check logic, against faked command output
 python3 tests/check_entries.py             # entries.json shape, unique ids, Arabic present, sources are URLs
-node --test tests/search.test.mjs          # 14 tests: the matcher
+node --test tests/search.test.mjs          # 26 tests: the matcher, including every entry's own error text
 ```
 
 `.github/workflows/ci.yml` runs all three on every push, plus `python3 doctor.py --json` on the CI machine and a check that its report parses.
@@ -99,7 +104,7 @@ Not verified:
 
 - **It has not been run against real hardware.** No ESP32 was attached while this was written, and no ROS 2 machine with the agent actually running. The check logic is tested; the field experience behind the ordering comes from the sources listed on each entry and from setting up an ESP32 on ROS 2 Jazzy, not from a hardware test suite.
 - **Windows coverage is partial.** COM ports are read through PowerShell; the process, group and `/sys` checks are Linux-only and report `SKIP` elsewhere.
-- **The index is not exhaustive.** 30 entries cover what shows up most in the linked threads. If your error is not in there, the answer is usually in the source list of the nearest entry.
+- **The index is not exhaustive.** 54 entries cover what shows up most in the linked threads. If your error is not in there, the answer is usually in the source list of the nearest entry.
 
 ## Adding an entry
 
