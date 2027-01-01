@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32 troubleshooting index: upload errors and micro-ROS / ROS 2</title>
+<meta name="description" content="Paste an ESP32 error line and get what it means, the fixes in order, and an Arabic explanation.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>ESP32 troubleshooting index</h1>
+    <p class="sub">Two walls: the board will not upload, or the board runs and ROS 2 sees no topic. Paste the error line and start with the first fix.</p>
+    <p class="tagline-ar" lang="ar" dir="rtl">الصق سطر الخطأ زي ما هو ظاهر عندك، وهتلاقي معناه والحلول مرتبة بالأكثر شيوعًا، وتحتها الشرح بالعربي.</p>
+  </header>
+
+  <section class="searchbox">
+    <label for="q">Paste the error, or type a few words</label>
+    <textarea id="q" spellcheck="false" placeholder="A fatal error occurred: Failed to connect to ESP32: Timed out waiting for packet header"></textarea>
+    <p class="hint">A whole log is fine: every line is tried. Arabic works too.</p>
+    <p class="status" id="status">Loading the index…</p>
+  </section>
+
+  <div id="results"></div>
+
+  <footer>
+    <p><code>doctor.py</code> in this repository checks the host-side causes of both walls and prints the command that fixes a failure. <a href="https://github.com/s5667/esp32-doctor">Source and entries on GitHub</a>.</p>
+    <p>Error texts and links come from the sources listed on each entry. Nothing here was written from memory.</p>
+  </footer>
+</main>
+
+<script type="module">
+import { search } from "./assets/search.js";
+
+const input = document.getElementById("q");
+const results = document.getElementById("results");
+const status = document.getElementById("status");
+
+let entries = [];
+
+function escapeHtml(text) {
+  return String(text == null ? "" : text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderEntry(hit) {
+  const e = hit.entry;
+  const variants = (e.variants || []).length
+    ? `<div class="section-label">Also seen as</div><pre>${escapeHtml((e.variants || []).join("\n"))}</pre>`
+    : "";
+  const note = e.error_note ? `<p class="hint">${escapeHtml(e.error_note)}</p>` : "";
+  const fixes = (e.fixes || []).map((f) => `<li>${escapeHtml(f)}</li>`).join("");
+  const sources = (e.sources || [])
+    .map((s) => `<li><a href="${escapeHtml(s)}" rel="noopener">${escapeHtml(s)}</a></li>`)
+    .join("");
+
+  return `
+    <article class="result">
+      <span class="stage">${escapeHtml(e.stage || "general")}</span>
+      <h2>${escapeHtml(e.title)}</h2>
+      <pre>${escapeHtml(e.error)}</pre>
+      ${note}
+      <div class="section-label">What it means</div>
+      <p>${escapeHtml(e.means)}</p>
+      <div class="section-label">Fixes, most likely first</div>
+      <ol>${fixes}</ol>
+      ${variants}
+      <div class="ar" lang="ar" dir="rtl">${escapeHtml(e.arabic)}</div>
+      <div class="section-label">Where this comes from</div>
+      <ul class="sources">${sources}</ul>
+    </article>`;
+}
+
+function run() {
+  const text = input.value.trim();
+  if (!text) {
+    results.innerHTML = "";
+    status.textContent = `${entries.length} entries loaded. Paste an error line to search.`;
+    return;
+  }
+  const hits = search(text, entries, { limit: 6 });
+  if (hits.length === 0) {
+    results.innerHTML = "";
+    status.textContent = "No entry matches that. Try the first line that contains 'error:', or one distinctive phrase from it.";
+    return;
+  }
+  status.textContent = hits.length === 1 ? "1 match" : `${hits.length} matches, best first`;
+  results.innerHTML = hits.map(renderEntry).join("");
+}
+
+let timer = null;
+input.addEventListener("input", () => {
+  clearTimeout(timer);
+  timer = setTimeout(run, 140);
+});
+
+fetch("entries/entries.json")
+  .then((r) => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  })
+  .then((data) => {
+    entries = data.entries || [];
+    run();
+  })
+  .catch((err) => {
+    status.textContent =
+      "Could not load entries/entries.json (" + err.message + "). Open this page through the GitHub Pages link, or run 'python3 -m http.server' in the repository root and use http://localhost:8000/.";
+  });
+</script>
+</body>
+</html>
