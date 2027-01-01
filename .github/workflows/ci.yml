@@ -1,0 +1,50 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compile doctor.py
+        run: python3 -m py_compile doctor.py
+
+      - name: Unit tests (checks against faked command output)
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Entries are valid
+        run: python3 tests/check_entries.py
+
+      - name: doctor.py runs here and emits valid JSON
+        run: |
+          set +e
+          python3 doctor.py --json > /tmp/report.json
+          code=$?
+          set -e
+          if [ "$code" != "0" ] && [ "$code" != "1" ]; then
+            echo "doctor.py exited with $code"; exit 1
+          fi
+          python3 - <<'PY'
+          import json
+          report = json.load(open("/tmp/report.json"))
+          assert report["results"], "empty report"
+          assert set(report["summary"]) == {"PASS", "FAIL", "WARN", "SKIP"}
+          assert sum(report["summary"].values()) == len(report["results"])
+          print("report ok:", report["summary"])
+          PY
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Search matcher tests
+        run: node --test tests/search.test.mjs
