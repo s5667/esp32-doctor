@@ -79,6 +79,24 @@ function weightOf(token, weights) {
   return 1 / (1 + (weights.get(token) || 0));
 }
 
+/** Overlap of the query with one text, plus the rarest query word that matched. */
+function overlapStats(queryTokens, text, weights) {
+  if (queryTokens.length === 0) return { overlap: 0, best: 0 };
+  const have = new Set(tokens(text));
+  let matched = 0;
+  let total = 0;
+  let best = 0;
+  for (const token of queryTokens) {
+    const w = weightOf(token, weights);
+    total += w;
+    if (have.has(token)) {
+      matched += w;
+      if (w > best) best = w;
+    }
+  }
+  return { overlap: total === 0 ? 0 : matched / total, best };
+}
+
 function weightedOverlap(queryTokens, text, weights) {
   if (queryTokens.length === 0) return 0;
   const have = new Set(tokens(text));
@@ -107,16 +125,23 @@ export function scoreEntry(query, entry, weights) {
     ? [normalize(entry.arabic), normalize(entry.title)]
     : [normalize(entry.error), ...(entry.variants || []).map(normalize)];
 
-  for (const text of fields) {
+  for (let i = 0; i < fields.length; i++) {
+    const text = fields[i];
     if (!text) continue;
-    if (text === q) return 130;
-    if (q.length >= 4 && text.includes(q)) score = Math.max(score, 100);
+    // The entry that owns the error text outranks an entry that only lists it as a
+    // variant, so two entries cannot tie on the same pasted line.
+    if (text === q) return i === 0 ? 140 : 130;
+    if (q.length >= 4 && text.includes(q)) score = Math.max(score, i === 0 ? 105 : 100);
     if (text.length >= 12 && q.includes(text)) score = Math.max(score, 95);
   }
 
   if (qTokens.length) {
     const primary = isArabic ? entry.arabic : [entry.error, ...(entry.variants || [])].join(" ");
-    score = Math.max(score, Math.round(weightedOverlap(qTokens, primary, weights) * 90));
+    const stats = overlapStats(qTokens, primary, weights);
+    score = Math.max(score, Math.round(stats.overlap * 90));
+    // One distinctive word is enough to surface an entry inside a longer sentence,
+    // which is how Arabic questions arrive: the rest of the words dilute the overlap.
+    if (stats.best >= 0.2) score = Math.max(score, Math.round(30 + stats.overlap * 60));
 
     const context = [entry.title, entry.means, (entry.tags || []).join(" "), entry.id].join(" ");
     score = Math.max(score, Math.round(weightedOverlap(qTokens, context, weights) * 55));
