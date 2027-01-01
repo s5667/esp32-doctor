@@ -1,0 +1,889 @@
+{
+  "schema": 1,
+  "project": "esp32-doctor",
+  "note": "Error texts were collected from the sources listed on each entry. Where a line is a status code or a return value rather than a printed string, the entry says so in error_note.",
+  "count": 30,
+  "entries": [
+    {
+      "id": "upload-timeout-packet-header",
+      "stage": "upload",
+      "title": "Upload starts, then times out waiting for the packet header",
+      "error": "A fatal error occurred: Failed to connect to ESP32: Timed out waiting for packet header",
+      "variants": [
+        "A fatal error occurred: Failed to connect to ESP32-S3: Timed out waiting for packet header",
+        "A fatal error occurred: Failed to connect to ESP32-C3: Timed out waiting for packet header",
+        "Connecting........_____....._____....._____....._____"
+      ],
+      "means": "The port opened and the chip answered, but the handshake broke down partway. This is rarely the sketch: it is the upload speed, the cable, the power, or a pin holding the chip out of download mode.",
+      "fixes": [
+        "Lower the upload speed: Arduino IDE -> Tools -> Upload Speed, try 460800, then 115200. esptool: add -b 115200.",
+        "Put the board in download mode by hand: hold BOOT, tap EN (or replug), release BOOT, then upload.",
+        "Disconnect everything from the GPIO pins and upload again. A wire on some pins stops the chip booting into the ROM loader.",
+        "Change the USB cable for a short one you have used for data, and plug straight into the laptop rather than a hub.",
+        "If you have a 10 uF capacitor, put it between EN and GND: it fixes auto-reset on boards that do not have one."
+      ],
+      "sources": [
+        "https://stackoverflow.com/questions/70532139/how-to-fix-failed-to-connect-to-esp32-timed-out-waiting-for-packet-header-error",
+        "https://docs.espressif.com/projects/esptool/en/latest/esp32/troubleshooting.html",
+        "https://www.bytekiln.com/blog/esp32-failed-to-connect/"
+      ],
+      "arabic": "البورت فتح والشريحة ردّت، بس الاتصال قطع في نص الطريق. المشكلة مش في الكود: جرّب تقلل سرعة الرفع لـ115200، وتشيل أي أسلاك من البِنات، وتضغط زرار BOOT وإنت بتعمل upload. ولو لسه، غيّر الكابل واحد قصير مضمون إنه بيوصّل داتا.",
+      "tags": [
+        "upload",
+        "serial",
+        "esptool",
+        "baud",
+        "boot-mode"
+      ]
+    },
+    {
+      "id": "upload-no-serial-data",
+      "stage": "upload",
+      "title": "No serial data received: the chip never answered",
+      "error": "A fatal error occurred: Failed to connect to ESP32: No serial data received.",
+      "variants": [
+        "Failed to connect to ESP32-C3: No serial data received.",
+        "esptool.py: error: Failed to connect to ESP32: No serial data received"
+      ],
+      "means": "The port opened but nothing came back at all. The chip is not running, or the two data wires never reach the laptop. This is the classic charge-only cable and the dead-power case.",
+      "fixes": [
+        "Swap the USB cable for one you know carries data. Many cables that come with power banks have only the power wires.",
+        "Check the board's power LED. If it is dim or flickering, power it from a different port or a powered hub.",
+        "Confirm the port disappears when you unplug the board: if it does not, you are uploading to the wrong port.",
+        "Try the manual download mode: hold BOOT, tap EN, release BOOT."
+      ],
+      "sources": [
+        "https://www.bytekiln.com/blog/esp32-failed-to-connect/",
+        "https://docs.espressif.com/projects/esptool/en/latest/esp32/troubleshooting.html"
+      ],
+      "arabic": "البورت اتفتح بس مفيش أي بيانات رجعت. غالباً الكابل شحن-بس (بيوصّل كهربا ومش بيوصّل داتا)، أو اللوحة مش واخدة كهربا كفاية. جرّب كابل تاني قصير، وبص على لمبة الباور.",
+      "tags": [
+        "upload",
+        "serial",
+        "cable",
+        "power"
+      ]
+    },
+    {
+      "id": "upload-wrong-boot-mode",
+      "stage": "upload",
+      "title": "Wrong boot mode detected: the chip booted your sketch instead of the loader",
+      "error": "Wrong boot mode detected (0x13)! The chip needs to be in download mode.",
+      "variants": [
+        "Wrong boot mode detected (0x13)",
+        "The chip needs to be in download mode",
+        "Wrong boot mode detected (0x0)! The chip needs to be in download mode."
+      ],
+      "means": "0x13 is the normal boot-from-flash mode. The chip answered, but the auto-reset circuit did not pull the boot pin low, so it started your old firmware instead of waiting for a new one.",
+      "fixes": [
+        "Manual download mode: hold BOOT, tap EN, release BOOT. The IDE should now say 'waiting for download'.",
+        "Remove anything wired to GPIO0 (and GPIO9 on C3/C6). Those pins choose the boot mode.",
+        "Fit a 10 uF capacitor between EN and GND if your board's auto-reset never worked.",
+        "On boards with a separate USB-serial chip, check the DTR/RTS pins are not shorted by your own wiring."
+      ],
+      "sources": [
+        "https://www.bytekiln.com/blog/esp32-failed-to-connect/",
+        "https://docs.espressif.com/projects/esptool/en/latest/esp32/troubleshooting.html"
+      ],
+      "arabic": "الشريحة ردّت بس قلعت من الفلاشة بدل ما تستنى التحميل. يعني دورة الريسيت الأوتوماتيك مش شغالة. اضغط BOOT وسيبها، ودوس EN مرة، وبعدين اعمل upload. وشيل أي سلك على GPIO0.",
+      "tags": [
+        "upload",
+        "boot-mode",
+        "gpio0",
+        "esptool"
+      ]
+    },
+    {
+      "id": "upload-port-does-not-exist",
+      "stage": "upload",
+      "title": "The port does not exist (the OS has no such device)",
+      "error": "A fatal error occurred: Could not open /dev/ttyUSB0, the port doesn't exist",
+      "variants": [
+        "A fatal error occurred: Could not open COM3, the port doesn't exist",
+        "could not open port /dev/ttyUSB0: [Errno 2] No such file or directory: '/dev/ttyUSB0'",
+        "OSError: [Errno 2] No such file or directory: '/dev/ttyACM0'"
+      ],
+      "means": "esptool was told a port name the OS does not have right now. Either the name is stale (the board came back as ttyUSB1), the device never enumerated, or you are in an environment that does not pass USB through.",
+      "fixes": [
+        "List the ports: ls /dev/ttyUSB* /dev/ttyACM* and use the one that is actually there.",
+        "Watch dmesg | tail -20 while you plug the board in. No new line means the kernel never saw it (cable or driver).",
+        "In WSL, USB does not pass through by default: attach the device with usbipd on Windows first, or do the upload from Windows.",
+        "On Windows the COM number changes: check Device Manager -> Ports (COM & LPT) for the real one."
+      ],
+      "sources": [
+        "https://docs.espressif.com/projects/esptool/en/latest/esp32/troubleshooting.html",
+        "https://www.bytekiln.com/blog/esp32-failed-to-connect/"
+      ],
+      "arabic": "إنت باعت لاسم بورت مش موجود على الجهاز دلوقتي. اعمل ls /dev/ttyUSB* وشوف الاسم الحقيقي، وبص على dmesg وإنت بتشيل وتحط الكابل. ولو إنت على WSL، الـUSB مش بيعدي لوحده.",
+      "tags": [
+        "upload",
+        "serial",
+        "port",
+        "wsl"
+      ]
+    },
+    {
+      "id": "upload-permission-denied",
+      "stage": "upload",
+      "title": "Permission denied on the serial port",
+      "error": "Permission denied: '/dev/ttyUSB0'",
+      "variants": [
+        "could not open port /dev/ttyUSB0: [Errno 13] Permission denied: '/dev/ttyUSB0'",
+        "OSError: [Errno 13] Permission denied: '/dev/ttyUSB0'",
+        "avrdude: ser_open(): can't open device \"/dev/ttyUSB0\": Permission denied"
+      ],
+      "means": "On Linux the serial devices belong to the dialout group (uucp on Arch). If your user is not in it, you can see the port and not open it.",
+      "fixes": [
+        "sudo usermod -aG dialout $USER",
+        "Log out and back in. A new terminal in the same session is not enough, because group membership is read at login.",
+        "Check it worked: id -nG should now list dialout. On Arch the group is uucp.",
+        "Do not run the IDE as root to work around it: it leaves root-owned files behind."
+      ],
+      "sources": [
+        "https://www.bytekiln.com/blog/esp32-failed-to-connect/",
+        "https://support.arduino.cc/hc/en-us/articles/360016495679-Fix-port-access-on-Linux"
+      ],
+      "arabic": "اليوزر بتاعك مش عضو في مجموعة dialout، فبيشوف البورت ومش قادر يفتحه. الحل: sudo usermod -aG dialout $USER وبعدين اخرج من الجلسة وادخل تاني (مش مجرد تيرمنال جديد).",
+      "tags": [
+        "upload",
+        "serial",
+        "linux",
+        "dialout",
+        "permissions"
+      ]
+    },
+    {
+      "id": "upload-device-busy",
+      "stage": "upload",
+      "title": "Device or resource busy: something else has the port open",
+      "error": "could not open port /dev/ttyUSB0: [Errno 16] Device or resource busy: '/dev/ttyUSB0'",
+      "variants": [
+        "[Errno 16] Device or resource busy: '/dev/ttyUSB0'",
+        "OSError: [Errno 16] Device or resource busy",
+        "Serial port busy"
+      ],
+      "means": "Only one program can hold a serial port at a time. The usual thieves are an open serial monitor, a second IDE window, a screen or minicom session, and on Linux the brltty and ModemManager services.",
+      "fixes": [
+        "Close the Serial Monitor and any other IDE window, then upload again.",
+        "Find the holder: sudo fuser -v /dev/ttyUSB0 (or lsof /dev/ttyUSB0), then close or kill that process.",
+        "If it is brltty, stop it: sudo systemctl stop brltty (see the entry about a port that disappears).",
+        "If it is ModemManager, wait two seconds after plugging in, or sudo systemctl stop ModemManager."
+      ],
+      "sources": [
+        "https://www.bytekiln.com/blog/esp32-failed-to-connect/",
+        "https://support.arduino.cc/hc/en-us/articles/4407830972050-Find-and-stop-process-blocking-a-port"
+      ],
+      "arabic": "برنامج تاني ماسك البورت. اقفل الـSerial Monitor وأي نافذة IDE تانية. ولو لسه، اعرف مين ماسكه بـsudo fuser -v /dev/ttyUSB0 واقتله.",
+      "tags": [
+        "upload",
+        "serial",
+        "linux",
+        "busy",
+        "brltty"
+      ]
+    },
+    {
+      "id": "upload-port-disappears-brltty",
+      "stage": "upload",
+      "title": "The port appears for a second, then disappears",
+      "error": "ch341-uart converter now attached to ttyUSB0",
+      "error_note": "The dmesg pair to look for: this line, followed a second later by a USB disconnect for the same device.",
+      "variants": [
+        "usb 1-1: USB disconnect, device number 3",
+        "ch341-uart ttyUSB0: ch341-uart converter now attached",
+        "A fatal error occurred: Could not open /dev/ttyUSB0, the port doesn't exist"
+      ],
+      "means": "On Ubuntu the brltty service (a braille display driver) ships a udev rule that claims CH340 and CP210x adapters. The kernel attaches the port, brltty grabs it, and the port vanishes. It looks exactly like a broken board.",
+      "fixes": [
+        "If you do not use a braille display: sudo apt remove brltty",
+        "Or keep it but stop it claiming the adapter: sudo systemctl stop brltty && sudo systemctl disable brltty",
+        "Replug the board and confirm the port stays: watch ls /dev/ttyUSB* for ten seconds.",
+        "This only applies to the CH340/CP210x boards. Native-USB boards (S3, C3) are not affected."
+      ],
+      "sources": [
+        "https://www.bytekiln.com/blog/esp32-failed-to-connect/"
+      ],
+      "arabic": "البورت بيظهر وبيختفي في نفس الثانية. السبب في أوبونتو هو brltty: خدمة شاشة برايل بتاخد شيب CH340. لو مش بتستخدم شاشة برايل، شيلها بـsudo apt remove brltty.",
+      "tags": [
+        "upload",
+        "serial",
+        "linux",
+        "brltty",
+        "udev"
+      ]
+    },
+    {
+      "id": "upload-no-ports-discovered",
+      "stage": "upload",
+      "title": "The IDE finds no ports at all",
+      "error": "No ports discovered",
+      "error_note": "The Arduino IDE 2 status bar text when nothing enumerates.",
+      "variants": [
+        "Serial port not selected",
+        "Failed to open serial port",
+        "No serial ports found"
+      ],
+      "means": "Nothing reached the USB stack. The board is either not powered, connected with a charge-only cable, or its USB-serial chip has no driver.",
+      "fixes": [
+        "Try a cable you have used to transfer data. This is the single most common cause.",
+        "Look at the board: does the power LED come on, and does the port appear in ls /dev/tty* or Device Manager?",
+        "Install the USB-serial driver for the chip printed on the board: CH340/CH9102 (WCH) or CP2102/CP2104 (Silicon Labs).",
+        "Try another USB port, and avoid unpowered hubs."
+      ],
+      "sources": [
+        "https://www.bytekiln.com/blog/esp32-failed-to-connect/",
+        "https://support.arduino.cc/hc/en-us/articles/4403365313810-If-your-sketch-doesn-t-upload"
+      ],
+      "arabic": "الـIDE مش شايف أي بورت خالص. يعني اللوحة ماوصلتش للـUSB أصلاً: يا كابل شحن-بس، يا سلك بايظ، يا درايفر الشيب مش متسطب. جرّب كابل داتا الأول.",
+      "tags": [
+        "upload",
+        "serial",
+        "driver",
+        "cable",
+        "windows"
+      ]
+    },
+    {
+      "id": "windows-driver-code-28",
+      "stage": "upload",
+      "title": "Windows: the device has no driver (Code 28)",
+      "error": "The drivers for this device are not installed. (Code 28)",
+      "variants": [
+        "This device cannot start. (Code 10)",
+        "Unknown USB Device (Device Descriptor Request Failed)",
+        "USB-SERIAL CH340 (COM3) with a yellow warning triangle"
+      ],
+      "means": "Windows sees the USB-serial chip but has no driver for it, so no COM port is created. Boards with a CH340 or CP2102 chip need a driver on a fresh Windows install; S3/C3 boards that use the ESP32's native USB do not.",
+      "fixes": [
+        "Read the chip name off the small square IC near the USB socket: CH340/CH9102 or CP2102.",
+        "CH340: install the WCH CH341SER driver. CP210x: install the Silicon Labs CP210x VCP driver.",
+        "Unplug, replug, then check Device Manager -> Ports (COM & LPT) for a new COM number.",
+        "If Windows shows Code 10 on a CH340, uninstall the device (tick 'delete driver') and reinstall the current driver."
+      ],
+      "sources": [
+        "https://www.bytekiln.com/blog/esp32-failed-to-connect/",
+        "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/get-started/establish-serial-connection.html"
+      ],
+      "arabic": "ويندوز شايف الشيب بس مش عارف له درايفر، فمفيش COM port. اقرأ اسم الشيب على اللوحة: لو CH340 نزّل CH341SER، ولو CP2102 نزّل CP210x من Silicon Labs، وبعدين اشبك تاني.",
+      "tags": [
+        "upload",
+        "windows",
+        "driver",
+        "ch340",
+        "cp210x"
+      ]
+    },
+    {
+      "id": "upload-md5-mismatch",
+      "stage": "upload",
+      "title": "MD5 of file does not match data in flash",
+      "error": "A fatal error occurred: MD5 of file does not match data in flash!",
+      "variants": [
+        "A fatal error occurred: MD5 of file does not match data in flash",
+        "File MD5 checksum does not match"
+      ],
+      "means": "The write finished but the chip read back different bytes than were sent. The link dropped bytes: cable, baud rate, power, or a board that reset in the middle of the write.",
+      "fixes": [
+        "Lower the upload speed to 115200 and upload again.",
+        "Use a short, good cable and a port that can supply current (not a hub).",
+        "Erase the flash first, then upload: esptool.py --port /dev/ttyUSB0 erase_flash.",
+        "Check the Flash Size setting in Tools matches the chip (4MB on most dev boards). A wrong size makes the image land wrong."
+      ],
+      "sources": [
+        "https://docs.espressif.com/projects/esptool/en/latest/esp32/troubleshooting.html"
+      ],
+      "arabic": "الكتابة خلصت بس الشريحة قريت بايتات مختلفة. يعني البيانات ضاعت في الطريق: كابل، أو سرعة عالية، أو كهربا مش ثابتة. نزّل السرعة لـ115200 واعمل erase_flash وبعدين ارفع تاني.",
+      "tags": [
+        "upload",
+        "flash",
+        "md5",
+        "baud"
+      ]
+    },
+    {
+      "id": "upload-timed-out-packet-content",
+      "stage": "upload",
+      "title": "Timed out waiting for packet content",
+      "error": "A fatal error occurred: Timed out waiting for packet content",
+      "variants": [
+        "A fatal error occurred: Timed out waiting for packet content",
+        "Timed out waiting for packet content"
+      ],
+      "means": "The chip answered the first packet and then stopped sending. Usually power, sometimes the baud rate, sometimes a USB port that cannot keep up.",
+      "fixes": [
+        "Upload at 115200 to rule the link out, then raise the speed back if it works.",
+        "Power the board from a different USB port, and remove anything drawing current from the 3V3 pin.",
+        "Try esptool with the slowest setting: -b 9600, to prove it is a speed problem.",
+        "If the board is on a breadboard, check the 3V3 and GND jumpers are solid."
+      ],
+      "sources": [
+        "https://docs.espressif.com/projects/esptool/en/latest/esp32/troubleshooting.html",
+        "https://www.bytekiln.com/blog/esp32-failed-to-connect/"
+      ],
+      "arabic": "الشريحة بادلت أول باكت وبعدها سكتت. غالباً كهربا مش ثابتة أو سرعة عالية. جرّب 115200، وبعدين 9600 لو عايز تتأكد إن المشكلة في السرعة.",
+      "tags": [
+        "upload",
+        "power",
+        "baud",
+        "esptool"
+      ]
+    },
+    {
+      "id": "upload-invalid-head-of-packet",
+      "stage": "upload",
+      "title": "Invalid head of packet: something is talking over the port",
+      "error": "A fatal error occurred: Failed to connect to ESP32: Invalid head of packet (0x00)",
+      "variants": [
+        "Invalid head of packet (0x00)",
+        "Invalid head of packet",
+        "A fatal error occurred: Failed to connect to ESP32: Invalid head of packet"
+      ],
+      "means": "esptool got bytes that are not a bootloader reply. Either another program is talking to the port, the port is not the ESP32 at all, or the board is printing debug output while esptool tries to sync.",
+      "fixes": [
+        "Close every serial monitor and every other program that could open the port.",
+        "Confirm the port really belongs to the board: unplug it and watch which device disappears.",
+        "Reset the board and let the sketch finish printing before you start the upload.",
+        "If you have two USB-serial devices (an Arduino and the ESP32), you are probably on the wrong one."
+      ],
+      "sources": [
+        "https://docs.espressif.com/projects/esptool/en/latest/esp32/troubleshooting.html"
+      ],
+      "arabic": "esptool بياخد بايتات مش من البوت لودر. يا في برنامج تاني بيكلم البورت، يا إنت على البورت الغلط (مثلاً Arduino تانية مشبوكة)، يا اللوحة بتطبع ديباج وإنت بتحمّل.",
+      "tags": [
+        "upload",
+        "serial",
+        "esptool",
+        "port"
+      ]
+    },
+    {
+      "id": "esptool-not-found",
+      "stage": "upload",
+      "title": "esptool is not installed or not on PATH",
+      "error": "esptool.py: command not found",
+      "variants": [
+        "/bin/sh: 1: esptool.py: not found",
+        "ModuleNotFoundError: No module named 'esptool'",
+        "python: can't open file 'esptool.py': [Errno 2] No such file or directory",
+        "esptool: command not found"
+      ],
+      "means": "You are calling esptool from a shell where it is not installed. The Arduino IDE bundles its own copy, so this only bites when you upload from the command line or a script.",
+      "fixes": [
+        "python3 -m pip install --user esptool",
+        "Call it as a module so PATH does not matter: python3 -m esptool --port /dev/ttyUSB0 write_flash ...",
+        "If you use a virtualenv, install it inside that environment, not the system one.",
+        "Check which python you are in: which python3, and python3 -c 'import esptool; print(esptool.__file__)'."
+      ],
+      "sources": [
+        "https://docs.espressif.com/projects/esptool/en/latest/esp32/installation.html"
+      ],
+      "arabic": "esptool مش متسطب في البيئة اللي إنت شغال فيها. سطّبه بـpython3 -m pip install --user esptool، أو ناديه كـmodule: python3 -m esptool، وده بيشتغل مهما كان الـPATH.",
+      "tags": [
+        "upload",
+        "esptool",
+        "python",
+        "install"
+      ]
+    },
+    {
+      "id": "build-micro-ros-header-missing",
+      "stage": "build",
+      "title": "micro_ros_arduino.h not found when compiling",
+      "error": "fatal error: micro_ros_arduino.h: No such file or directory",
+      "variants": [
+        "micro_ros_arduino.h: No such file or directory",
+        "#include <micro_ros_arduino.h> ... compilation terminated",
+        "fatal error: micro_ros_arduino/... : No such file or directory"
+      ],
+      "means": "The library is not installed, or it is installed but the sketch is built for a board the library does not support. micro_ros_arduino is not in the Library Manager, so 'search for it in the IDE' does not find it.",
+      "fixes": [
+        "Download the release ZIP that matches your ROS 2 distro from the micro_ros_arduino releases page.",
+        "Arduino IDE: Sketch -> Include Library -> Add .ZIP Library, then restart the IDE.",
+        "Confirm it landed: ~/Arduino/libraries/micro_ros_arduino/library.properties should exist.",
+        "Select an ESP32 board in Tools -> Board. If the board is wrong, the library's board check fails before the include resolves."
+      ],
+      "sources": [
+        "https://github.com/micro-ROS/micro_ros_arduino",
+        "https://fabianalvarez.dev/tutorials/microros-esp32-usb/"
+      ],
+      "arabic": "المكتبة مش متسطبة، أو متسطبة بس البورد المختار مش مدعوم. micro_ros_arduino مش موجودة في Library Manager، لازم تنزّل الـZIP اللي على قد نسخة ROS 2 عندك وتضيفها من Sketch -> Include Library -> Add .ZIP Library.",
+      "tags": [
+        "build",
+        "micro-ros",
+        "arduino",
+        "library"
+      ]
+    },
+    {
+      "id": "build-i2s-header-core3",
+      "stage": "build",
+      "title": "driver/i2s.h not found after updating to core 3.x",
+      "error": "fatal error: driver/i2s.h: No such file or directory",
+      "variants": [
+        "driver/i2s.h: No such file or directory",
+        "#include \"driver/i2s.h\" ... No such file or directory",
+        "fatal error: esp_timer.h: No such file or directory"
+      ],
+      "means": "The arduino-esp32 core 3.x moved the I2S driver to driver/i2s_std.h. Sketches written for 2.0.x do not compile on 3.x, and the IDE upgrades the core automatically.",
+      "fixes": [
+        "Fastest: install core 2.0.17 and select it in Tools -> Board -> esp32 -> version.",
+        "Or port the sketch: replace #include \"driver/i2s.h\" with driver/i2s_std.h and move to the new API.",
+        "arduino-cli: arduino-cli core install esp32:esp32@2.0.17, then build with --fqbn esp32:esp32:esp32.",
+        "If you build micro-ROS, stay on 2.0.x: micro_ros_arduino does not build against 3.x."
+      ],
+      "sources": [
+        "https://github.com/espressif/arduino-esp32/issues/9802",
+        "https://github.com/espressif/arduino-esp32/releases"
+      ],
+      "arabic": "نواة esp32 نسخة 3.x نقلت درايفر I2S لمكان تاني، فالكود المكتوب لـ2.0.x مش بيتبني. أسرع حل: سطّب 2.0.17 واختارها من Tools. ولو بتشتغل micro-ROS، خليك على 2.0.x أصلاً.",
+      "tags": [
+        "build",
+        "arduino-core",
+        "i2s",
+        "migration"
+      ]
+    },
+    {
+      "id": "build-rcl-header-missing",
+      "stage": "build",
+      "title": "rcl/rcl.h not found: the micro-ROS headers are not where the build looks",
+      "error": "fatal error: rcl/rcl.h: No such file or directory",
+      "variants": [
+        "rcl/rcl.h: No such file or directory",
+        "fatal error: rclc/rclc.h: No such file or directory",
+        "fatal error: rmw_microxrcedds_c/config.h: No such file or directory"
+      ],
+      "means": "This is the ESP-IDF component route, not the Arduino library. The micro-ROS component is not added to the project, or it was added for a different IDF version, so the rcl headers are never on the include path.",
+      "fixes": [
+        "Arduino users: do not include rcl headers directly. Use micro_ros_arduino.h, which pulls them in.",
+        "ESP-IDF users: add the micro_ros_espidf_component to your project's components and set the ROS distro in its CMake.",
+        "Re-run idf.py fullclean after changing components; stale build directories keep the old include paths.",
+        "Check the component version matches your IDF: v5.x components do not build against IDF v4.x."
+      ],
+      "sources": [
+        "https://github.com/micro-ROS/micro_ros_espidf_component/issues/187",
+        "https://github.com/micro-ROS/micro_ros_espidf_component"
+      ],
+      "arabic": "الخطأ ده من مسار ESP-IDF مش مكتبة الأردوينو: هيدرات rcl مش على مسار الـinclude لأن الكومبوننت مش مضاف أو نسخته مش على قد نسخة IDF. لو إنت على الأردوينو، متعملش include لـrcl خالص، اعمل include لـmicro_ros_arduino.h بس.",
+      "tags": [
+        "build",
+        "micro-ros",
+        "esp-idf",
+        "headers"
+      ]
+    },
+    {
+      "id": "build-undefined-reference-rclc",
+      "stage": "build",
+      "title": "Undefined reference to rclc functions at link time",
+      "error": "undefined reference to `rclc_support_init'",
+      "variants": [
+        "undefined reference to `rclc_executor_init'",
+        "collect2: error: ld returned 1 exit status",
+        "undefined reference to `rmw_uros_ping_agent'"
+      ],
+      "means": "Compiling worked, linking did not: the code calls micro-ROS functions but the prebuilt library for them was not linked. That happens when the library was built for another distro or another core version, or when two copies of the library are installed.",
+      "fixes": [
+        "Delete every micro_ros_arduino copy in ~/Arduino/libraries and install exactly one, matching your ROS distro.",
+        "Match the core version the library was built for: 2.0.x for the current micro_ros_arduino releases.",
+        "Restart the IDE after changing libraries; it caches the library index per session.",
+        "Read the first line of the error, not the last: the missing symbol names the library you are short of."
+      ],
+      "sources": [
+        "https://github.com/micro-ROS/micro_ros_arduino/issues/2040",
+        "https://github.com/micro-ROS/micro_ros_arduino/releases"
+      ],
+      "arabic": "الكومبايل نجح واللينك فشل: الكود بينادي دوال micro-ROS بس المكتبة الجاهزة مش متلينكة. ده بيحصل لما تكون نسخة المكتبة مش على قد نسخة ROS أو نسخة النواة، أو في نسختين متسطبتين. سيب نسخة واحدة بس.",
+      "tags": [
+        "build",
+        "micro-ros",
+        "linker",
+        "library"
+      ]
+    },
+    {
+      "id": "build-multiple-libraries-wifi",
+      "stage": "build",
+      "title": "Multiple libraries were found for a header",
+      "error": "Multiple libraries were found for \"WiFi.h\"",
+      "variants": [
+        "Multiple libraries were found for \"WiFi.h\"",
+        "Multiple libraries were found for \"SPI.h\"",
+        "Used: ... Not used: ..."
+      ],
+      "means": "Two installed libraries provide the same header and the IDE picked one. Sometimes it picks the wrong one and you get errors from a library you never installed on purpose.",
+      "fixes": [
+        "Read the 'Used:' line in the warning: that is the copy the build actually took.",
+        "Delete or move the copy you do not want out of ~/Arduino/libraries.",
+        "Prefer the library the board core ships with for WiFi/SPI on ESP32.",
+        "Restart the IDE after removing a library so the index is rebuilt."
+      ],
+      "sources": [
+        "https://support.arduino.cc/hc/en-us/articles/4406379650578-Error-Multiple-libraries-were-found"
+      ],
+      "arabic": "في مكتبتين فيهم نفس الهيدر والـIDE اختار واحدة. بص على سطر Used في التحذير، وشيل النسخة التانية من ~/Arduino/libraries، وبعدين اعمل restart للـIDE.",
+      "tags": [
+        "build",
+        "arduino",
+        "libraries"
+      ]
+    },
+    {
+      "id": "build-sketch-too-big",
+      "stage": "build",
+      "title": "Sketch too big for the default partition",
+      "error": "Sketch too big; see https://support.arduino.cc/hc/en-us/articles/360013825179 for tips on reducing it.",
+      "variants": [
+        "text section exceeds available space in board",
+        "Sketch uses 1310720 bytes (100%) of program storage space",
+        "region `iram0_0_seg' overflowed"
+      ],
+      "means": "The binary does not fit the app partition the board is set to. micro-ROS plus WiFi plus a camera will do this on the default 1.2 MB app partition.",
+      "fixes": [
+        "Tools -> Partition Scheme -> pick one with a bigger APP partition (e.g. Huge APP).",
+        "Lower the micro-ROS history depth and the number of entities: each publisher and subscriber costs RAM and flash.",
+        "Build with -Os and drop unused libraries from the sketch.",
+        "If you enabled PSRAM options on a board without PSRAM, turn them off."
+      ],
+      "sources": [
+        "https://support.arduino.cc/hc/en-us/articles/360013825179"
+      ],
+      "arabic": "البرنامج أكبر من مساحة الـapp partition. من Tools -> Partition Scheme اختار مخطط فيه APP أكبر (زي Huge APP)، وقلل عدد الـpublishers والـhistory depth بتاع micro-ROS.",
+      "tags": [
+        "build",
+        "flash-size",
+        "partition",
+        "micro-ros"
+      ]
+    },
+    {
+      "id": "build-exit-status-1",
+      "stage": "build",
+      "title": "Compilation error: exit status 1 (how to find the real error)",
+      "error": "Compilation error: exit status 1",
+      "variants": [
+        "exit status 1",
+        "Error compiling for board ESP32 Dev Module.",
+        "collect2: error: ld returned 1 exit status"
+      ],
+      "means": "This is the IDE's summary line, not the error. The actual cause is a few lines above it in the same output.",
+      "fixes": [
+        "Scroll up to the first line that contains 'error:'. Everything after it is usually a consequence.",
+        "Turn on verbose output: File -> Preferences -> Show verbose output during compilation.",
+        "Copy the whole output into the search box on this site: the first real error line is what matches an entry.",
+        "If the first error mentions a header, it is a missing library; if it mentions a symbol, it is a link problem."
+      ],
+      "sources": [
+        "https://support.arduino.cc/hc/en-us/articles/4402764401554-If-your-sketch-doesn-t-compile",
+        "https://support.arduino.cc/hc/en-us/articles/4407705216274-Use-verbose-output-in-the-Arduino-IDE"
+      ],
+      "arabic": "ده ملخص الـIDE مش الخطأ نفسه. اطلّع لفوق على أول سطر فيه 'error:'، وشغّل الـverbose output من الـPreferences، ولزق أول سطر خطأ هنا في البحث.",
+      "tags": [
+        "build",
+        "arduino",
+        "diagnostics"
+      ]
+    },
+    {
+      "id": "ros2-package-not-found",
+      "stage": "ros2",
+      "title": "Package 'micro_ros_agent' not found",
+      "error": "Package 'micro_ros_agent' not found",
+      "variants": [
+        "ros2: error: argument Call `ros2 run` with a package name",
+        "Package 'micro_ros_agent' not found, but there are packages with a similar name",
+        "ros2 run micro_ros_agent micro_ros_agent: package not found"
+      ],
+      "means": "The agent is not installed as a ROS 2 package. There is no apt package for it on Humble or Jazzy, so 'sudo apt install ros-$ROS_DISTRO-micro-ros-agent' finds nothing and this is where everyone lands.",
+      "fixes": [
+        "Run the official Docker image instead: docker run -it --rm -v /dev:/dev -v /dev/shm:/dev/shm --privileged --net=host microros/micro-ros-agent:$ROS_DISTRO udp4 --port 8888 -v6",
+        "For serial instead of UDP: swap udp4 --port 8888 for serial --dev /dev/ttyUSB0 -b 115200.",
+        "Or build it: git clone -b $ROS_DISTRO https://github.com/micro-ROS/micro_ros_setup.git, then create_agent_ws.sh and build_agent.sh.",
+        "Check you sourced the right setup.bash: echo $ROS_DISTRO should print the distro you installed."
+      ],
+      "sources": [
+        "https://github.com/micro-ROS/micro_ros_setup",
+        "https://robocloud-dashboard.vercel.app/learn/blog/micro-ros-guide"
+      ],
+      "arabic": "الـagent مش متسطب كـpackage، ومفيش له حزمة apt لـHumble أو Jazzy. الحل الأسرع إنك تشغله في دوكر: microros/micro-ros-agent مع tag على قد نسختك، أو تبنيه من micro_ros_setup.",
+      "tags": [
+        "ros2",
+        "micro-ros",
+        "agent",
+        "docker"
+      ]
+    },
+    {
+      "id": "ros2-command-not-found",
+      "stage": "ros2",
+      "title": "ros2: command not found (the workspace is not sourced)",
+      "error": "ros2: command not found",
+      "variants": [
+        "bash: ros2: command not found",
+        "ros2: command not found in this terminal",
+        "The following packages were not found: ros2"
+      ],
+      "means": "ROS 2 is installed but this shell has not sourced it. Every new terminal starts clean, and a script run from cron or a desktop launcher starts clean too.",
+      "fixes": [
+        "source /opt/ros/$ROS_DISTRO/setup.bash  (or the explicit distro, e.g. /opt/ros/jazzy/setup.bash)",
+        "Add it to ~/.bashrc so new terminals get it: echo 'source /opt/ros/jazzy/setup.bash' >> ~/.bashrc",
+        "For a colcon workspace, source its install/setup.bash after the ROS one, in that order.",
+        "Check it worked: ros2 --help, then echo $ROS_DISTRO."
+      ],
+      "sources": [
+        "https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Configuring-ROS2-Environment.html"
+      ],
+      "arabic": "ROS 2 متسطب بس الترمنال الحالي مش عامل source. كل تيرمنال جديد بيبدأ نضيف. اعمل source /opt/ros/jazzy/setup.bash، وضيفه في ~/.bashrc لو عايزه كل مرة.",
+      "tags": [
+        "ros2",
+        "setup",
+        "shell",
+        "environment"
+      ]
+    },
+    {
+      "id": "ros2-no-topics-visible",
+      "stage": "ros2",
+      "title": "The board runs but ros2 topic list shows nothing",
+      "error": "ros2 topic list shows only /parameter_events and /rosout",
+      "error_note": "Not an error message: the symptom. The board prints fine on the serial monitor and no micro-ROS topic ever appears.",
+      "variants": [
+        "ros2 topic list empty",
+        "ros2 node list shows nothing",
+        "rqt_graph shows no nodes from the board",
+        "topic visible in the sketch but not in ros2"
+      ],
+      "means": "The sketch is running and the agent is not bridging it. There are three links in the chain and any one of them can be missing: the agent is not running, the transport does not match (serial vs UDP), or the agent is on a different ROS_DOMAIN_ID than your terminal.",
+      "fixes": [
+        "Confirm the agent is up and printed a session: its log should show the client connecting, not just a listening socket.",
+        "Match the transport exactly: the sketch and the agent must both use UDP 8888 or both use the same serial device and baud.",
+        "Check ROS_DOMAIN_ID on both sides: echo $ROS_DOMAIN_ID, and run ros2 topic list in the same shell you started the agent from.",
+        "Run the ping check in the sketch before creating entities: rmw_uros_ping_agent(1000, 3). If it times out, the transport is the problem, not the topic code.",
+        "On UDP, the sketch needs the host's LAN IP, not 127.0.0.1, and the board must be on the same subnet."
+      ],
+      "sources": [
+        "https://github.com/micro-ROS/micro_ros_arduino/issues/1950",
+        "https://github.com/micro-ROS/micro_ros_arduino/issues/1954",
+        "https://micro.vulcanexus.org/docs/tutorials/programming_rcl_rclc/micro-ROS/"
+      ],
+      "arabic": "السكتش شغال بس الـagent مش بيعدّي حاجة. تلات حلقات في السلسلة: الـagent شغال؟ نفس الترانسپورت (UDP 8888 أو نفس البورت التسلسلي)؟ نفس ROS_DOMAIN_ID في الترمنال؟ ابدأ بالـping agent في السكتش، لو تايم أوت يبقى المشكلة في الترانسپورت مش في الكود.",
+      "tags": [
+        "ros2",
+        "micro-ros",
+        "topics",
+        "domain-id",
+        "agent"
+      ]
+    },
+    {
+      "id": "agent-open-device-error",
+      "stage": "ros2",
+      "title": "The agent cannot open the serial device",
+      "error": "open device error",
+      "error_note": "The micro-ROS agent prints this when it cannot open the serial device it was given.",
+      "variants": [
+        "Error opening serial port",
+        "Failed to open serial device",
+        "micro_ros_agent: cannot open /dev/ttyUSB0"
+      ],
+      "means": "The agent started but could not open the port: the device name is wrong, the user has no permission, or the port is held by another process (usually the serial monitor you left open).",
+      "fixes": [
+        "Close the Arduino Serial Monitor. Two programs cannot hold the port.",
+        "Check the device name right before starting the agent: ls /dev/ttyUSB* /dev/ttyACM*.",
+        "In Docker, pass the device through: -v /dev:/dev --privileged, and use the same name inside the container.",
+        "Permission: add yourself to dialout, or run the container with --privileged as above."
+      ],
+      "sources": [
+        "https://github.com/micro-ROS/micro_ros_setup/issues/263",
+        "https://github.com/micro-ROS/micro-ROS-Agent/issues/215"
+      ],
+      "arabic": "الـagent اشتغل بس مش قادر يفتح البورت: يا الاسم غلط، يا مش معاك صلاحية، يا في برنامج تاني ماسكه (غالباً الـSerial Monitor). اقفل المونيتور، وتأكد من الاسم، وفي دوكر مرّر /dev بالكامل.",
+      "tags": [
+        "ros2",
+        "micro-ros",
+        "agent",
+        "serial"
+      ]
+    },
+    {
+      "id": "agent-connection-refused",
+      "stage": "ros2",
+      "title": "Connection refused when the board tries the agent over UDP",
+      "error": "Connection refused",
+      "error_note": "The socket error the sketch reports when nothing is listening on the host's UDP port.",
+      "variants": [
+        "connect: Connection refused",
+        "Error connecting to agent",
+        "UDP connection failed"
+      ],
+      "means": "The board sent a packet to the host and the host refused it, because nothing is listening on that port. Either the agent is not running, or it is running on a different port, or the packet went to the wrong machine.",
+      "fixes": [
+        "Start the agent with the UDP transport and check it says it is listening: udp4 --port 8888.",
+        "Confirm on the host: ss -lun | grep 8888 should show the agent.",
+        "Use the host's LAN IP in the sketch, not 127.0.0.1 and not localhost.",
+        "If you run the agent in Docker, it must have --net=host, or the port has to be published explicitly."
+      ],
+      "sources": [
+        "https://github.com/micro-ROS/micro_ros_arduino/issues/1954",
+        "https://robocloud-dashboard.vercel.app/learn/blog/micro-ros-guide"
+      ],
+      "arabic": "اللوحة بعتت باكت والجهاز رفضها لأن مفيش حاجة سامعة على البورت. شغّل الـagent بـudp4 --port 8888، وتأكد بـss -lun | grep 8888، وحط IP الجهاز في الشبكة مش 127.0.0.1.",
+      "tags": [
+        "ros2",
+        "micro-ros",
+        "udp",
+        "agent"
+      ]
+    },
+    {
+      "id": "microros-ping-agent-timeout",
+      "stage": "ros2",
+      "title": "rmw_uros_ping_agent returns a timeout",
+      "error": "rmw_uros_ping_agent() returned RMW_RET_TIMEOUT",
+      "error_note": "A return value, not a printed string: this is what you get back from the ping helper and what people print next to it.",
+      "variants": [
+        "RMW_RET_TIMEOUT",
+        "ping agent failed",
+        "agent not found",
+        "RMW_RET_ERROR"
+      ],
+      "means": "The ping helper could not reach the agent within its timeout. It is the cleanest test in micro-ROS: it runs before any entities are created, so a timeout here means the transport or the agent, never your topic code.",
+      "fixes": [
+        "Call it before rclc_support_init and print the result, so you know whether the transport works at all.",
+        "Serial: confirm the agent was started first, on the same device and the same baud (115200).",
+        "UDP: confirm the IP and port in the sketch match the agent, and that the agent has --net=host.",
+        "WiFi: confirm the board actually got an IP before you ping. Print WiFi.localIP() first."
+      ],
+      "sources": [
+        "https://micro.vulcanexus.org/docs/api/rmw/",
+        "https://github.com/micro-ROS/rmw_microxrcedds/issues/259"
+      ],
+      "arabic": "دالة الـping مش لاقية الـagent في الوقت المسموح. ده أنضف اختبار في micro-ROS لأنه بيشتغل قبل أي entity: لو عمل timeout، المشكلة في الترانسپورت أو الـagent مش في كود الـtopic.",
+      "tags": [
+        "ros2",
+        "micro-ros",
+        "ping",
+        "transport"
+      ]
+    },
+    {
+      "id": "wifi-wrong-band-status",
+      "stage": "ros2",
+      "title": "WiFi.status() says the network is not found or the connection failed",
+      "error": "WiFi.status() == 1 (WL_NO_SSID_AVAIL)",
+      "error_note": "A status code, not a printed string: print WiFi.status() and match the number.",
+      "variants": [
+        "WL_NO_SSID_AVAIL",
+        "WiFi.status() == 4 (WL_CONNECT_FAILED)",
+        "WiFi status 1",
+        "WiFi status 4"
+      ],
+      "means": "Status 1 means the board never saw that SSID. Status 4 means it saw it and the connection was refused. The ESP32 radio is 2.4 GHz only, so a 5 GHz-only SSID looks exactly like a network that does not exist.",
+      "fixes": [
+        "Make sure the router publishes a 2.4 GHz SSID and put the board on that one. A phone hotspot set to 2.4 GHz is the fastest test.",
+        "Check the SSID spelling and that it is not a hidden network.",
+        "Status 4 is usually the password, or WPA3-only security: set the router to WPA2.",
+        "Channels 12-13 are not usable in every region: fix the router to channel 1-11.",
+        "Print the scan result: WiFi.scanNetworks() and list the SSIDs the board actually sees."
+      ],
+      "sources": [
+        "https://support.arduino.cc/hc/en-us/articles/14794496872732-If-your-Arduino-device-can-t-connect-to-a-Wi-Fi-network",
+        "https://docs.espressif.com/projects/esp-faq/en/latest/software-framework/wifi.html"
+      ],
+      "arabic": "الكود 1 معناه اللوحة مش شايفة الشبكة أصلاً، و4 معناه شافتها والاتصال اترفض. راديو ESP32 على 2.4 جيجا بس، فشبكة 5 جيجا بس بتبان كأنها غير موجودة. جرّب هوت سبوت من الموبايل على 2.4.",
+      "tags": [
+        "ros2",
+        "wifi",
+        "2.4ghz",
+        "connection"
+      ]
+    },
+    {
+      "id": "wifi-client-select-timeout",
+      "stage": "ros2",
+      "title": "WiFiClient connect(): select timed out",
+      "error": "connect(): select timed out",
+      "error_note": "The tail of the ESP32 log line; the full line starts with [E][WiFiClient.cpp:...].",
+      "variants": [
+        "[E][WiFiClient.cpp:259] connect(): select timed out",
+        "WiFiClient connect failed",
+        "HTTPClient: connection refused"
+      ],
+      "means": "The board tried a TCP connection and got no answer. The network is up but the peer is not reachable on that port, or the board is on a different subnet.",
+      "fixes": [
+        "Ping the peer from the board's subnet, not from your laptop's other network.",
+        "Print WiFi.localIP() and the gateway, and compare the first three numbers with the host's.",
+        "A phone hotspot isolates clients: the board and the laptop often cannot see each other even on the same SSID.",
+        "Check the port: the agent listens on UDP 8888, a web server on TCP 80. A TCP connect to a UDP port times out exactly like this."
+      ],
+      "sources": [
+        "https://github.com/micro-ROS/micro_ros_arduino/issues/1954",
+        "https://docs.espressif.com/projects/esp-faq/en/latest/software-framework/wifi.html"
+      ],
+      "arabic": "اللوحة حاولت تفتح TCP ومفيش رد. الشبكة شغالة بس الطرف التاني مش موصول، أو اللوحة على subnet تاني. اطبع WiFi.localIP() وقارن أول تلات أرقام مع الجهاز. وخد بالك: الـagent على UDP 8888 مش TCP.",
+      "tags": [
+        "ros2",
+        "wifi",
+        "tcp",
+        "network"
+      ]
+    },
+    {
+      "id": "runtime-brownout",
+      "stage": "runtime",
+      "title": "Brownout detector was triggered",
+      "error": "Brownout detector was triggered",
+      "variants": [
+        "Brownout detector was triggered",
+        "ets Jun  8 2016 00:22:57",
+        "rst:0xc (RTC_SW_CPU_RESET)"
+      ],
+      "means": "The 3.3V rail dropped below the brownout threshold and the chip reset itself. The code is fine: the supply cannot deliver the current peaks, usually when WiFi starts or a motor or servo moves.",
+      "fixes": [
+        "Power the board from a supply that can give 500 mA or more, not from a weak USB port.",
+        "Add a 100 uF or larger electrolytic capacitor across 3V3 and GND, close to the board.",
+        "Power motors and servos from their own supply with a common ground, never from the ESP32's 3V3 pin.",
+        "Shorten the power wires and check the USB cable is not thin."
+      ],
+      "sources": [
+        "https://arduino.stackexchange.com/questions/76690/esp32-brownout-detector-was-triggered-upon-wifi-begin",
+        "https://docs.espressif.com/projects/esp-faq/en/latest/development-environment/debugging.html"
+      ],
+      "arabic": "خط 3.3 فولت نزل تحت الحد فالشريحة عملت reset لوحدها. الكود سليم، المشكلة في التغذية: غالباً WiFi أو سيرفو أو موتور بيسحب فجأة. حط مكثف 100 ميكرو على 3V3 وGND، وغذّي الموتورات من مصدر لوحدها بأرضي مشتركة.",
+      "tags": [
+        "runtime",
+        "power",
+        "reset",
+        "brownout"
+      ]
+    },
+    {
+      "id": "runtime-guru-meditation",
+      "stage": "runtime",
+      "title": "Guru Meditation Error: panic (LoadProhibited, StoreProhibited, InstrFetchProhibited)",
+      "error": "Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.",
+      "variants": [
+        "Guru Meditation Error: Core  0 panic'ed (StoreProhibited).",
+        "Guru Meditation Error: Core  1 panic'ed (InstrFetchProhibited).",
+        "Guru Meditation Error: Core  1 panic'ed (IllegalInstruction)."
+      ],
+      "means": "The firmware crashed: it dereferenced a null or bad pointer (LoadProhibited), wrote through one (StoreProhibited), or jumped to an address that is not code (InstrFetchProhibited). It is a bug in the sketch, not the toolchain.",
+      "fixes": [
+        "Decode the backtrace: the log prints a series of addresses, run them through the ESP Exception Decoder or addr2line to get file and line.",
+        "Look for a pointer used before it was set: a failed malloc, a null returned by a library call, or a buffer written past its end.",
+        "Add a null check after every allocation and after every call that can return a pointer.",
+        "If it happens only when WiFi or micro-ROS starts, suspect stack size: raise it in the task that crashes."
+      ],
+      "sources": [
+        "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/fatal-errors.html"
+      ],
+      "arabic": "الفيرموير كراش: مؤشر null أو بايظ. ده باج في الكود مش في الأدوات. اترجم الـbacktrace بـESP Exception Decoder، ودوّر على مؤشر مستخدم قبل ما يتحط له قيمة، أو malloc رجع null وإنت مش بتشيك.",
+      "tags": [
+        "runtime",
+        "crash",
+        "pointer",
+        "backtrace"
+      ]
+    }
+  ]
+}
