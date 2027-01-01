@@ -1,0 +1,139 @@
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --ink: #1b1f24;
+  --muted: #5b6672;
+  --line: #dde2e8;
+  --accent: #1f6feb;
+  --bad: #b42318;
+  --code-bg: #f0f3f7;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1216;
+    --panel: #171b21;
+    --ink: #e8ecf1;
+    --muted: #9aa6b2;
+    --line: #2a313a;
+    --accent: #6aa8ff;
+    --bad: #ff8a7a;
+    --code-bg: #11161c;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 0 16px 64px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+main { max-width: 860px; margin: 0 auto; }
+
+header { padding: 40px 0 8px; }
+
+h1 { font-size: 1.7rem; margin: 0 0 8px; letter-spacing: -0.01em; }
+
+.sub { color: var(--muted); margin: 0 0 4px; }
+
+.tagline-ar { color: var(--muted); direction: rtl; text-align: right; margin: 0 0 24px; }
+
+.searchbox {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+label { display: block; font-weight: 600; margin-bottom: 8px; }
+
+textarea {
+  width: 100%;
+  min-height: 92px;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--code-bg);
+  color: var(--ink);
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.hint { color: var(--muted); font-size: 0.86rem; margin: 8px 0 0; }
+
+.status { color: var(--muted); font-size: 0.9rem; margin: 18px 0 0; }
+
+.result {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px;
+  margin-top: 16px;
+}
+
+.result h2 { font-size: 1.06rem; margin: 0 0 10px; }
+
+.stage {
+  display: inline-block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  margin-bottom: 10px;
+}
+
+code, pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86rem;
+}
+
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0 0 12px;
+}
+
+.section-label {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 16px 0 6px;
+}
+
+ol { margin: 0 0 8px; padding-inline-start: 22px; }
+
+li { margin-bottom: 6px; }
+
+.ar {
+  direction: rtl;
+  text-align: right;
+  background: var(--code-bg);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-top: 14px;
+  font-size: 0.95rem;
+  line-height: 1.8;
+}
+
+.sources a { color: var(--accent); word-break: break-all; }
+
+.sources li { font-size: 0.86rem; }
+
+footer { margin-top: 40px; color: var(--muted); font-size: 0.86rem; }
+
+footer a { color: var(--accent); }
+
+.empty { color: var(--muted); margin-top: 20px; }
