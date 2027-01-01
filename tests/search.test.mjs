@@ -107,3 +107,65 @@ test("an entry with no matching tokens scores zero", () => {
 test("tokens drop stop words and keep identifiers", () => {
   assert.deepEqual(tokens("The error was in the WiFi.status() call"), ["wifi", "status", "call"]);
 });
+
+test("the entry that owns an error line beats one that lists it as a variant", () => {
+  const hits = search("A fatal error occurred: Could not open /dev/ttyUSB0, the port doesn't exist", entries, { limit: 3 });
+  assert.equal(hits[0].entry.id, "upload-port-does-not-exist");
+});
+
+test("every entry finds itself when its own error text is pasted", () => {
+  const misses = [];
+  for (const e of entries) {
+    const hit = top(e.error);
+    if (hit !== e.id) misses.push(`${e.id} -> ${hit}`);
+  }
+  assert.deepEqual(misses, [], "entries that did not win on their own error text");
+});
+
+test("a Wi-Fi handshake failure finds the reason 15 entry", () => {
+  assert.equal(top("[W][WiFiGeneric.cpp:955] _eventCallback(): Reason: 15 - 4WAY_HANDSHAKE_TIMEOUT"), "wifi-4way-handshake-timeout");
+});
+
+test("a Bluetooth HCI timeout finds that entry", () => {
+  assert.equal(
+    top("E (234605) BT_HCI: command_timed_out hci layer timeout waiting for response to a command. opcode: 0x406"),
+    "bt-hci-command-timed-out"
+  );
+});
+
+test("an OTA magic header error finds the OTA entry, not a boot entry", () => {
+  assert.equal(top("Magic header does not start with 0xE9"), "ota-magic-header-not-e9");
+});
+
+test("an invalid header boot loop finds its own entry", () => {
+  assert.equal(top("invalid header: 0xffffffff"), "boot-invalid-header-ffffffff");
+});
+
+test("an I2C scanner with no devices finds that entry", () => {
+  assert.equal(top("No I2C devices found"), "i2c-no-devices-found");
+});
+
+test("a failed SD mount finds the SD entry", () => {
+  assert.equal(top("Card Mount Failed"), "sd-card-mount-failed");
+});
+
+test("an arduino-cli upload with no port finds that entry", () => {
+  assert.equal(top("Failed uploading: no upload port provided"), "cli-no-upload-port");
+});
+
+test("a core 3.x ledc build error finds the migration entry", () => {
+  assert.equal(top("error: 'ledcSetup' was not declared in this scope"), "build-ledc-api-removed-core3");
+});
+
+test("an Arabic query reaches a new entry", () => {
+  const hits = search("البلوتوث وقف ومش راضي يشتغل", entries, { limit: 5 });
+  assert.ok(hits.length > 0, "no hits for an Arabic query");
+  assert.ok(
+    hits.some((h) => h.entry.stage === "runtime" && /bluetooth|ble/i.test(h.entry.tags.join(" "))),
+    "no Bluetooth entry in the top 5: " + hits.map((h) => h.entry.id).join(", ")
+  );
+});
+
+test("a truncated port error still prefers the entry that owns the line", () => {
+  assert.equal(top("A fatal error occurred: Could not open /dev/t"), "upload-port-does-not-exist");
+});
